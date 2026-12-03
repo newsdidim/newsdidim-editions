@@ -26,25 +26,27 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - id: collect
-        continue-on-error: true
-        name: Collect and render each available level
+        with:
+          # A queued dispatch may carry the SHA from before another edition was published.
+          ref: main
+      - name: Collect and publish one consistent edition per date
         env:
           PUBLICATION_DATE: ${{ inputs.date }}
-        run: node publish.cjs
-      - name: Store verified editions together
         shell: bash
         run: |
-          if [[ -f index.json && -d editions ]]; then
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2; do
+            git fetch --no-tags --depth=1 origin refs/heads/main
+            git checkout --detach FETCH_HEAD
+            result=0
+            node publish.cjs || result=$?
+            if [[ ! -f index.json || ! -d editions ]]; then exit "$result"; fi
             git add -- index.json editions/
-            if ! git diff --cached --quiet; then
-              git config user.name 'github-actions[bot]'
-              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-              git commit -m "Publish verified news comics"
-              git pull --rebase origin main
-              git push origin HEAD:main
-            fi
-          fi
-      - name: Report collection failures for retry
-        if: steps.collect.outcome == 'failure'
-        run: exit 1
+            if git diff --cached --quiet; then exit "$result"; fi
+            git commit -m "Publish verified news comics"
+            if git push origin HEAD:main; then exit "$result"; fi
+            echo "Archive push declined. Rebuilding from the latest main before retry."
+          done
+          echo "::error::Unable to publish without overwriting changes on main."
+          exit 1

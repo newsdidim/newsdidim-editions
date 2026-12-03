@@ -15,7 +15,7 @@ const pickKeys=['id','title','beginnerTitle','beginnerSummary','url','publishedA
 
 async function publicRequest(params) {
   const url = new URL('https://newsdidim.com/api/news-day/');
-  url.search=new URLSearchParams({...params,edition:'live'});
+  url.search=new URLSearchParams(params);
   for(let pass=0;pass<2;pass++){
     try{
       const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(45_000)});
@@ -52,29 +52,22 @@ function publicComic(detail,pick,level,date) {
 }
 
 async function buildIssue(date,{request=publicRequest,now=Date.now,previous}={}) {
-  const listing=await request({date});
+  const listing=await request({date,edition:'bundle'});
   if(listing.date!==date||listing.stale||!Array.isArray(listing.picks)||listing.picks.length>16) throw Error('유효한 최신 기사 목록을 확인할 수 없음');
   if(!listing.picks.length) return null;
   const picks=listing.picks.map(p=>publicPick(p,date));
   if(new Set(picks.map(p=>p.id)).size!==picks.length) throw Error('중복 기사 ID');
   if(previous && listing.partial && previous.picks.length>picks.length) throw Error('일부 출처 조회 장애로 기존 발행본 유지');
   const stories={...previous?.stories};
-  const tasks=[];
+  if(!listing.stories) throw Error('같은 회차의 만화 묶음을 확인할 수 없음');
   for(const pick of picks){
+    const story=listing.stories[pick.id];
     stories[pick.id]={pick,comics:{}};
-    for(const level of pick.levels) tasks.push({pick,level});
-  }
-  let next=0;
-  const jobs=Array.from({length:Math.min(3,tasks.length)},async()=>{
-    while(next<tasks.length){
-      const {pick,level}=tasks[next++];
-      const result=await request({date,id:pick.id,level});
-      stories[pick.id].comics[level]=publicComic(result,pick,level,date);
+    for(const level of pick.levels) {
+      const detail={date:listing.date,pick:story?.pick,comic:story?.comics?.[level]};
+      stories[pick.id].comics[level]=publicComic(detail,pick,level,date);
     }
-  });
-  const results=await Promise.allSettled(jobs);
-  const rejected=results.find(r=>r.status==='rejected');
-  if(rejected) throw rejected.reason;
+  }
   const time=now(),today=dayOf(time),kstMinutes=Math.floor(((time+9*3_600_000)%DAY)/60_000);
   return {version:1,date,publishedAt:new Date(time).toISOString(),checkedAt:listing.checkedAt||null,partial:Boolean(listing.partial),
     final:date<today||(kstMinutes>=18*60+17&&!listing.partial),picks,stories};
