@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "days": [
+    {
+      "date": "2026-12-03",
+      "sha256": "ae3fc175587e6d417b1605f411de14fd19a0f7e49f7a7e4a62e7a967a1082ccc",
+      "count": 9,
+      "publishedAt": "2026-12-03T05:44:26.827Z",
+      "final": false
+    }
+  ]
+}
