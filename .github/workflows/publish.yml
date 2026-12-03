@@ -1,0 +1,50 @@
+name: Publish daily news comics
+on:
+  schedule:
+    # 18:17 in Korea. The second run recovers a delayed or incomplete issue.
+    - cron: '17 9 * * *'
+    - cron: '17 10 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Optional Korean publication date, YYYY-MM-DD'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+concurrency:
+  group: daily-editions
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Standard GitHub-hosted Ubuntu runners are free for public repositories.
+    # Do not consume private-repository minutes if this archive changes visibility.
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - id: collect
+        continue-on-error: true
+        name: Collect and render each available level
+        env:
+          PUBLICATION_DATE: ${{ inputs.date }}
+        run: node publish.cjs
+      - name: Store verified editions together
+        shell: bash
+        run: |
+          if [[ -f index.json && -d editions ]]; then
+            git add -- index.json editions/
+            if ! git diff --cached --quiet; then
+              git config user.name 'github-actions[bot]'
+              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              git commit -m "Publish verified news comics"
+              git pull --rebase origin main
+              git push origin HEAD:main
+            fi
+          fi
+      - name: Report collection failures for retry
+        if: steps.collect.outcome == 'failure'
+        run: exit 1
