@@ -41,11 +41,13 @@ function publicComic(detail,pick,level,date) {
   const c=detail.comic;
   if(detail.date!==date||detail.pick?.id!==pick.id||detail.pick?.url!==pick.url||detail.pick?.title!==pick.title||
      !c||c.level!==level||!Array.isArray(c.panels)||c.panels.length<4||c.panels.length>20||
-     c.panels.some(p=>!p.speaker || !p.dialogue || !p.explanation || !(p.sourceSentence||p.evidence))) {
+     c.panels.some(p=>!p.speaker || !p.dialogue || !(p.sourceSentence||p.evidence) ||
+       (p.supportingEvidence!==undefined && (!Array.isArray(p.supportingEvidence) ||
+         !p.supportingEvidence.every(s=>typeof s==='string'&&s.trim()))))) {
     throw Error('만화 검증 실패 '+pick.id+'/'+level);
   }
   return {...fields(c,['title','summary','level','mode','methodLabel','scene','artTheme']),
-    panels:c.panels.map(p=>fields(p,['speaker','dialogue','explanation','sourceSentence','evidence','visual','scene','artTheme'])),
+    panels:c.panels.map(p=>fields(p,['speaker','dialogue','explanation','sourceSentence','supportingEvidence','evidence','visual','scene','artTheme'])),
     terms:(c.terms||[]).map(t=>fields(t,['term','meaning']))};
 }
 

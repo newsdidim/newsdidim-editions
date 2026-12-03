@@ -21,7 +21,7 @@ jobs:
   publish:
     # Standard GitHub-hosted Ubuntu runners are free for public repositories.
     # Do not consume private-repository minutes if this archive changes visibility.
-    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    if: toJSON(github.event.repository.private) == 'false' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
