@@ -2,6 +2,13 @@
   "version": 1,
   "days": [
     {
+      "date": "2026-12-05",
+      "sha256": "fb6ebd708ce91da57be8ba757b895ba09317b8f9b74345523280581b85c5987d",
+      "count": 3,
+      "publishedAt": "2026-12-05T17:59:40.116Z",
+      "final": true
+    },
+    {
       "date": "2026-12-04",
       "sha256": "88355bfbebf817565bc1fb14854be13d94d6eaed6f8fdfe67d2df43b9dde45b5",
       "count": 10,
