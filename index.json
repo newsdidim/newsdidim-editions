@@ -2,11 +2,18 @@
   "version": 1,
   "days": [
     {
-      "date": "2026-12-09",
-      "sha256": "953dca197eefa9494757ebccf26f00e79a79ae6ccb4ee305c7fc51e49c039ee1",
-      "count": 1,
-      "publishedAt": "2026-12-08T21:56:10.776Z",
+      "date": "2026-12-10",
+      "sha256": "71bb60cf2dce26b109b1e6613f7efc0065e56668cce78a35ef1378a1d7dedbb0",
+      "count": 3,
+      "publishedAt": "2026-12-10T00:06:06.270Z",
       "final": false
+    },
+    {
+      "date": "2026-12-09",
+      "sha256": "2659256dceabcde78c18df02934f4e019fe64de5cf21342ef1bdd84507cb9e1f",
+      "count": 9,
+      "publishedAt": "2026-12-10T00:06:22.449Z",
+      "final": true
     },
     {
       "date": "2026-12-08",
