@@ -11,7 +11,7 @@ const dayKey = day=>typeof day==='string' && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
   Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0,10)===day;
 const fields = (data,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(data,k)).map(k=>[k,data[k]]));
 const pickKeys=['id','title','beginnerTitle','beginnerSummary','url','publishedAt','updatedAt','verifiedAt',
-  'source','author','category','license','licenseUrl','levels','reason','selectionLabel','coverageCount','coverageCheckedAt','coverageMode'];
+  'source','author','category','license','licenseUrl','levels','reason','selectionLabel','coverageCount','coverageCheckedAt','coverageMode','comicStatus','comicCover'];
 
 async function publicRequest(params) {
   const url = new URL('https://newsdidim.com/api/news-day/');
@@ -40,20 +40,22 @@ function publicPick(p,day) {
 function publicComic(detail,pick,level,date) {
   const c=detail.comic;
   if(detail.date!==date||detail.pick?.id!==pick.id||detail.pick?.url!==pick.url||detail.pick?.title!==pick.title||
-     !c||c.level!==level||!Array.isArray(c.panels)||c.panels.length<4||c.panels.length>20||
+     !c||c.qualityVersion!==2||c.mode!=='editorial'||c.level!==level||!Array.isArray(c.panels)||c.panels.length<10||c.panels.length>=20||
      c.panels.some(p=>!p.speaker || !p.dialogue || !(p.sourceSentence||p.evidence) ||
+       !/^\/images\/daily\/[a-z0-9-]+\.webp$/.test(p.art||'') || !p.artAlt || !p.explanation || p.dialogue===p.sourceSentence ||
        (p.supportingEvidence!==undefined && (!Array.isArray(p.supportingEvidence) ||
          !p.supportingEvidence.every(s=>typeof s==='string'&&s.trim()))))) {
     throw Error('만화 검증 실패 '+pick.id+'/'+level);
   }
-  return {...fields(c,['title','summary','level','mode','methodLabel','scene','artTheme']),
-    panels:c.panels.map(p=>fields(p,['speaker','dialogue','explanation','sourceSentence','supportingEvidence','evidence','visual','scene','artTheme'])),
+  return {...fields(c,['title','summary','level','mode','methodLabel','scene','artTheme','qualityVersion','illustrationNotice','reviewedAt']),
+    panels:c.panels.map(p=>fields(p,['speaker','dialogue','explanation','sourceSentence','supportingEvidence','evidence','visual','scene','artTheme','art','artAlt','offscreen','bubbleTail'])),
     terms:(c.terms||[]).map(t=>fields(t,['term','meaning']))};
 }
 
 async function buildIssue(date,{request=publicRequest,now=Date.now,previous}={}) {
   const listing=await request({date,edition:'bundle'});
   if(listing.date!==date||listing.stale||!Array.isArray(listing.picks)||listing.picks.length>16) throw Error('유효한 최신 기사 목록을 확인할 수 없음');
+  if(listing.qualityPolicy!==2)throw Error('그림·대사 품질 검사를 거치지 않은 발행본은 공개하지 않음');
   if(!listing.picks.length) return null;
   const picks=listing.picks.map(p=>publicPick(p,date));
   if(new Set(picks.map(p=>p.id)).size!==picks.length) throw Error('중복 기사 ID');
@@ -62,6 +64,9 @@ async function buildIssue(date,{request=publicRequest,now=Date.now,previous}={})
   if(!listing.stories) throw Error('같은 회차의 만화 묶음을 확인할 수 없음');
   for(const pick of picks){
     const story=listing.stories[pick.id];
+    if(story?.qualityStatus==='preparing'){
+      stories[pick.id]={pick,comics:{},qualityStatus:'preparing'};continue;
+    }
     stories[pick.id]={pick,comics:{}};
     for(const level of pick.levels) {
       const detail={date:listing.date,pick:story?.pick,comic:story?.comics?.[level]};
@@ -69,8 +74,9 @@ async function buildIssue(date,{request=publicRequest,now=Date.now,previous}={})
     }
   }
   const time=now(),today=dayOf(time),kstMinutes=Math.floor(((time+9*3_600_000)%DAY)/60_000);
-  return {version:1,date,publishedAt:new Date(time).toISOString(),checkedAt:listing.checkedAt||null,partial:Boolean(listing.partial),
-    final:date<today||(kstMinutes>=18*60+17&&!listing.partial),picks,stories};
+  const readyCount=picks.filter(p=>stories[p.id].qualityStatus!=='preparing').length;
+  return {version:1,qualityPolicy:2,readyCount,date,publishedAt:new Date(time).toISOString(),checkedAt:listing.checkedAt||null,partial:Boolean(listing.partial),
+    final:readyCount===picks.length&&(date<today||(kstMinutes>=18*60+17&&!listing.partial)),picks,stories};
 }
 async function readIndex(root) {
   try{
