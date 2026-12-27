@@ -2,6 +2,13 @@
   "version": 1,
   "days": [
     {
+      "date": "2026-12-27",
+      "sha256": "c3da0dea4b5291600d442d3bb67cfa4b57290c6e3e5544ac15b336a445df3c37",
+      "count": 4,
+      "publishedAt": "2026-12-27T16:11:28.619Z",
+      "final": true
+    },
+    {
       "date": "2026-12-25",
       "sha256": "daa07a11fb72b16dd184c137545ca497bbc0eb23a387a11436fdf6021c4befd7",
       "count": 1,
@@ -10,23 +17,23 @@
     },
     {
       "date": "2026-12-24",
-      "sha256": "68fe49fd67521f7f0dc60c2633cf79d2608472eb2d6a5a1352737086f4d37bb8",
+      "sha256": "f6b588dc0e537756f106240f503685c2fe6b4f68c2cbce7f50c359cbd84be879",
       "count": 11,
-      "publishedAt": "2026-12-26T16:20:10.638Z",
+      "publishedAt": "2026-12-27T16:11:45.064Z",
       "final": false
     },
     {
       "date": "2026-12-23",
-      "sha256": "a6e4b95bf1d4bc0a5c04d44246876eff6447ee321bede22f06851d40b51efef4",
+      "sha256": "affc565f1231654fb5fa4b26474a03ffe28ecf9eaa63e2486643e29696a55160",
       "count": 11,
-      "publishedAt": "2026-12-26T16:20:25.064Z",
+      "publishedAt": "2026-12-27T16:11:57.658Z",
       "final": false
     },
     {
       "date": "2026-12-22",
-      "sha256": "14cbd3e94b5f2483ca5a442e3f799da89e76abfa9bdd9a28fa06cb3dd913db44",
-      "count": 12,
-      "publishedAt": "2026-12-26T16:20:37.763Z",
+      "sha256": "ebb54cd5910804dea79243a42ae4f649b7a45c1a3ecca3ffbf1e6120eb2c2a31",
+      "count": 10,
+      "publishedAt": "2026-12-27T16:12:10.187Z",
       "final": false
     },
     {
